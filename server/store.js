@@ -636,20 +636,46 @@ export function findExerciseHistory(clientId, query) {
   return results;
 }
 
-// Content-only update (exercise/block fields). weekNumber, dayOrder, and
-// block letter are the pieces comment keys are built from - the frontend is
-// expected to leave those untouched, so existing comments stay attached to
-// the right block.
+// Saves edits to a program. weekNumber, dayOrder, and block letter are the
+// pieces comment keys are built from - the frontend never changes them on
+// anything that remains, so existing comments stay attached to the right
+// block. The one thing that can happen is whole weeks/days being removed;
+// any comments that belonged to blocks that no longer exist are deleted
+// with them (otherwise they'd sit orphaned in the database forever).
+// Remaining weeks are deliberately NOT renumbered for the same reason.
 export function updateProgram(id, program) {
   const exists = db.prepare(`SELECT 1 FROM programs WHERE id = ?`).get(id);
   if (!exists) return false;
 
-  const weekLabel = describeWeeks(program);
-  db.prepare(`UPDATE programs SET program_json = ?, week_label = ? WHERE id = ?`).run(
-    JSON.stringify(sanitizeProgram(program)),
-    weekLabel,
-    id
-  );
+  const clean = sanitizeProgram(program);
+  const weekLabel = describeWeeks(clean);
+
+  const validKeys = new Set();
+  for (const week of clean.weeks || []) {
+    for (const day of week.days || []) {
+      for (const block of day.blocks || []) {
+        validKeys.add(`w${week.weekNumber}-d${day.dayOrder}-b${block.letter}`);
+      }
+    }
+  }
+  const commentKeys = db.prepare(`SELECT key FROM comments WHERE program_id = ?`).all(id);
+
+  db.exec("BEGIN");
+  try {
+    db.prepare(`UPDATE programs SET program_json = ?, week_label = ? WHERE id = ?`).run(
+      JSON.stringify(clean),
+      weekLabel,
+      id
+    );
+    const removeComment = db.prepare(`DELETE FROM comments WHERE program_id = ? AND key = ?`);
+    for (const { key } of commentKeys) {
+      if (!validKeys.has(key)) removeComment.run(id, key);
+    }
+    db.exec("COMMIT");
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
+  }
   return true;
 }
 

@@ -458,6 +458,9 @@ app.patch("/api/programs/:id", requireCoach, async (req, res) => {
   if (!program || !Array.isArray(program.weeks)) {
     return res.status(400).json({ error: "No valid program was provided." });
   }
+  if (program.weeks.length === 0 || program.weeks.some((w) => !Array.isArray(w.days) || w.days.length === 0)) {
+    return res.status(400).json({ error: "A program needs at least one week, and every week needs at least one day." });
+  }
 
   try {
     const ok = await updateProgram(req.params.id, program);

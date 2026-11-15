@@ -647,6 +647,22 @@ button.library-item:hover:not(:disabled) {
   background: var(--white);
 }
 
+.edit-delete-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+button.secondary.danger {
+  color: #b3261e;
+  border-color: #e6b8b4;
+}
+
+button.secondary.danger:hover:not(:disabled) {
+  background: #fbeceb;
+}
+
 .whiteboard {
   display: flex;
   flex-direction: column;

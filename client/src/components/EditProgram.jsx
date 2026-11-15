@@ -5,7 +5,7 @@ import { normalizeVideoUrl } from "../videoUrl.js";
 // weekNumber, dayOrder, and block letter stay fixed - those are exactly the
 // pieces comment keys are built from, so changing them would silently
 // orphan any comments a client already left on this program.
-export default function EditProgram({ program, programId, onSaved, onCancel }) {
+export default function EditProgram({ program, programId, comments, onSaved, onCancel }) {
   const [draft, setDraft] = useState(() => structuredClone(program));
   const [weekIndex, setWeekIndex] = useState(0);
   const [dayIndex, setDayIndex] = useState(0);
@@ -36,6 +36,53 @@ export default function EditProgram({ program, programId, onSaved, onCancel }) {
       next.weeks[weekIndex].days[dayIndex].blocks[blockIndex].exercises[exerciseIndex][field] = value;
       return next;
     });
+  }
+
+  // Comment keys look like "w2-d1-bA" (week, day, block), so everything that
+  // belongs to a week or a day shares a prefix - used to warn how many client
+  // comments disappear along with it.
+  function countComments(prefix) {
+    return Object.keys(comments || {}).filter((key) => key.startsWith(prefix)).length;
+  }
+
+  function commentWarning(count) {
+    if (count === 0) return "";
+    return ` This also permanently deletes ${count} comment${count === 1 ? "" : "s"} clients left on it.`;
+  }
+
+  // Deletions only change the draft - nothing is final until "Save changes",
+  // and Cancel throws them away. Remaining weeks/days are NOT renumbered:
+  // comments are tied to week/day numbers, so renumbering would silently
+  // attach them to the wrong session.
+  function deleteActiveDay() {
+    if (!activeDay || days.length <= 1) return;
+    const count = countComments(`w${activeWeek.weekNumber}-d${activeDay.dayOrder}-`);
+    const ok = window.confirm(
+      `Delete "${activeDay.dayLabel}" from Week ${activeWeek.weekNumber}?${commentWarning(count)} It isn't final until you press Save changes.`
+    );
+    if (!ok) return;
+    setDraft((prev) => {
+      const next = structuredClone(prev);
+      next.weeks[weekIndex].days.splice(dayIndex, 1);
+      return next;
+    });
+    setDayIndex(Math.min(dayIndex, days.length - 2));
+  }
+
+  function deleteActiveWeek() {
+    if (!activeWeek || weeks.length <= 1) return;
+    const count = countComments(`w${activeWeek.weekNumber}-`);
+    const ok = window.confirm(
+      `Delete all of Week ${activeWeek.weekNumber} (${days.length} day${days.length === 1 ? "" : "s"})?${commentWarning(count)} It isn't final until you press Save changes.`
+    );
+    if (!ok) return;
+    setDraft((prev) => {
+      const next = structuredClone(prev);
+      next.weeks.splice(weekIndex, 1);
+      return next;
+    });
+    setWeekIndex(Math.min(weekIndex, weeks.length - 2));
+    setDayIndex(0);
   }
 
   // Tidies every demo link (adds https:// if missing) and refuses to save if
@@ -124,6 +171,27 @@ export default function EditProgram({ program, programId, onSaved, onCancel }) {
           </button>
         ))}
       </nav>
+
+      <div className="edit-delete-row">
+        <button
+          type="button"
+          className="secondary danger"
+          onClick={deleteActiveDay}
+          disabled={isSaving || days.length <= 1}
+          title={days.length <= 1 ? "This is the week's only day - delete the whole week instead." : undefined}
+        >
+          🗑 Delete {activeDay?.dayLabel || "day"}
+        </button>
+        <button
+          type="button"
+          className="secondary danger"
+          onClick={deleteActiveWeek}
+          disabled={isSaving || weeks.length <= 1}
+          title={weeks.length <= 1 ? "A program needs at least one week." : undefined}
+        >
+          🗑 Delete Week {activeWeek?.weekNumber}
+        </button>
+      </div>
 
       {activeDay && (
         <div className="whiteboard">

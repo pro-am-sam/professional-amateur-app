@@ -161,6 +161,14 @@ export default function App() {
   function handleProgramSaved(updatedProgram) {
     setProgram(updatedProgram);
     setStage("view");
+    // Deleting a week/day also deletes its comments server-side, so pick up
+    // the server's current set rather than keeping a stale copy.
+    fetch(`/api/programs/${programId}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) setComments(data.comments || {});
+      })
+      .catch(() => {});
   }
 
   function handleShowAddWeek() {
@@ -379,6 +387,7 @@ export default function App() {
             <EditProgram
               program={program}
               programId={programId}
+              comments={comments}
               onSaved={handleProgramSaved}
               onCancel={() => setStage("view")}
             />
