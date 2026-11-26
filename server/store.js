@@ -103,6 +103,22 @@ function sanitizeProgram(program) {
   for (const { exercise } of iterateExercises(clean)) {
     if ("videoUrl" in exercise) exercise.videoUrl = cleanVideoUrl(exercise.videoUrl);
   }
+  // A block is either "structured" (the default, same as programs saved
+  // before this existed) or "freeText". A free-text block with no text would
+  // render as an empty box, so it falls back to structured instead.
+  for (const week of clean.weeks || []) {
+    for (const day of week.days || []) {
+      for (const block of day.blocks || []) {
+        if ("freeText" in block) {
+          const text = typeof block.freeText === "string" ? block.freeText.trim().slice(0, 10000) : "";
+          block.freeText = text || null;
+        }
+        if ("format" in block) {
+          block.format = block.format === "freeText" && block.freeText ? "freeText" : "structured";
+        }
+      }
+    }
+  }
   return clean;
 }
 
@@ -587,7 +603,8 @@ export function listExerciseNames(clientId) {
   const names = new Set();
   for (const row of rows) {
     const program = JSON.parse(row.program_json);
-    for (const { exercise } of iterateExercises(program)) {
+    for (const { block, exercise } of iterateExercises(program)) {
+      if (block.format === "freeText") continue; // movements there are best-effort only
       if (exercise.name) names.add(exercise.name);
     }
   }
@@ -612,6 +629,7 @@ export function findExerciseHistory(clientId, query) {
   for (const row of rows) {
     const program = JSON.parse(row.program_json);
     for (const { week, day, block, exercise } of iterateExercises(program)) {
+      if (block.format === "freeText") continue;
       if (!exercise.name || !exercise.name.toLowerCase().includes(q)) continue;
       const key = `w${week.weekNumber}-d${day.dayOrder}-b${block.letter}`;
       const commentRow = db

@@ -810,6 +810,54 @@ button.secondary.danger:hover:not(:disabled) {
   color: var(--navy-2);
 }
 
+.free-text {
+  margin: 0 0 0 42px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+  font-size: 0.95rem;
+  color: var(--navy-2);
+}
+
+.format-toggle {
+  display: inline-flex;
+  margin: 4px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+button.format-option {
+  border-radius: 0;
+  padding: 7px 14px;
+  font-size: 0.82rem;
+  background: var(--white);
+  color: var(--muted);
+}
+
+button.format-option:hover:not(:disabled) {
+  background: var(--chalk);
+  color: var(--navy);
+}
+
+button.format-option.format-option-active,
+button.format-option.format-option-active:hover:not(:disabled) {
+  background: var(--navy);
+  color: var(--white);
+}
+
+.comment-textarea.edit-free-text {
+  min-height: 150px;
+  margin-bottom: 12px;
+}
+
+.free-text-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0 42px;
+}
+
 .demo-link {
   display: inline-flex;
   align-items: center;

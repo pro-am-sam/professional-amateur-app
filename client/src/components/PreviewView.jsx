@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { normalizeVideoUrl } from "../videoUrl.js";
+import { demoLinks, isFreeText } from "../blockFormat.js";
 
 const NEW_CLIENT = "__new__";
 
@@ -171,6 +172,27 @@ export default function PreviewView({
                     <div className="preview-notes">Note: {block.blockNotes}</div>
                   )}
 
+                  {isFreeText(block) && (
+                    <>
+                      <p className="preview-hint" style={{ margin: "0 0 6px" }}>
+                        Free text — shown as written (change this with the toggle on the Edit screen after saving)
+                      </p>
+                      <div className="free-text" style={{ marginLeft: 0 }}>
+                        {block.freeText}
+                      </div>
+                      {demoLinks(block).length > 0 && (
+                        <div className="free-text-links" style={{ marginLeft: 0 }}>
+                          {demoLinks(block).map((link, i) => (
+                            <a key={i} className="demo-link" href={link.href} target="_blank" rel="noopener noreferrer">
+                              ▶ {link.name}
+                            </a>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  {!isFreeText(block) && (
                   <div className="table-scroll">
                     <table className="preview-table">
                       <thead>
@@ -211,6 +233,7 @@ export default function PreviewView({
                       </tbody>
                     </table>
                   </div>
+                  )}
                 </div>
               ))}
             </div>

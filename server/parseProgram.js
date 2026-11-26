@@ -59,6 +59,17 @@ export const programSchema = {
                         description:
                           "A short 1-3 word category label for the block, e.g. 'Olympic', 'Strength', 'Accessory', 'Engine', 'Gymnastics', 'Skill', 'Conditioning', 'Aerobic base'. Infer this from the movement(s) even if not explicitly labeled in the text. Null only if you genuinely can't tell.",
                       },
+                      format: {
+                        type: "string",
+                        enum: ["structured", "freeText"],
+                        description:
+                          "'freeText' for conditioning-style blocks (see rules) that read better as the coach's own wording than split into sets/reps/load; 'structured' for everything else (strength, olympic lifting, gymnastics/skill work, accessories).",
+                      },
+                      freeText: {
+                        type: ["string", "null"],
+                        description:
+                          "Only when format is 'freeText': the workout exactly as the coach wrote it - same wording, order and line breaks (separate lines with \\n). Leave out the block letter, any NOTE text (that goes in blockNotes) and any URLs (those go in videoUrl). Null when format is 'structured'.",
+                      },
                       exercises: {
                         type: "array",
                         items: {
@@ -107,7 +118,7 @@ export const programSchema = {
                         },
                       },
                     },
-                    required: ["letter", "exercises"],
+                    required: ["letter", "format", "exercises"],
                   },
                 },
               },
@@ -139,6 +150,7 @@ Rules:
 - For EMOM-style lines ("Min 1: ...", "MIN 2: ...", "Minute 3 -", etc), set that exercise's scheme field to the spelled-out form "Minute N" (e.g. "Minute 1"), and put the movement name and rep count in the name/reps fields as usual - e.g. "Min 1: 10 Kipping CTB" becomes scheme: "Minute 1", name: "Kipping CTB", reps: "10". For a rest minute (e.g. "MIN 3: REST"), set name to "Rest" and leave reps null.
 - Coaching notes are usually in parentheses, often starting with "NOTE" or "NOTES" (spelling/punctuation varies) - strip that label and keep the note text itself. Attach the note to the block (blockNotes) if it clearly refers to the whole block, or to the specific exercise (notes) if it refers to just one line.
 - If a web link (http/https URL, usually a YouTube demo) appears alongside an exercise - on its line or inside its notes - put the URL, copied exactly as written, in that exercise's videoUrl and remove it from the notes text (don't leave the bare URL in notes; if the note has other text, keep that text). If a link appears in a block's notes and the block has only one exercise, use that exercise's videoUrl; if the block has several exercises and it's unclear which one the link belongs to, attach it to the first exercise. Only use links that literally appear in the text - never invent or guess one.
+- Every block has a format. Use "freeText" for conditioning-style blocks - the ones you would tag Conditioning, Engine or Aerobic base: AMRAPs, "For Time" pieces, multi-movement rounds/circuits, intervals, EMOM-style conditioning with several movements, steady-state/aerobic work. These are hard to read when split into sets/reps/load, so for them put the coach's workout text in freeText exactly as written (same wording, order and line breaks, lines separated with \\n), leaving out the block letter, NOTE text and URLs (those still go to blockNotes and videoUrl as usual). For a freeText block, leave blockScheme null (the scheme stays inside freeText) but still fill blockName if the block has a title, still give it a tag, and STILL fill the exercises array as best you can (movement names, with any videoUrl attached to the right movement) - the exercises are kept behind the scenes. Use "structured" (freeText null) for everything else: strength, olympic lifting and complexes, gymnastics/skill work, accessories.
 - Give every block a short category tag (e.g. "Olympic", "Strength", "Accessory", "Engine", "Gymnastics", "Skill", "Conditioning", "Aerobic base") based on what the movement(s) actually are, even though the source text won't usually label this explicitly.
 - Preserve numbers and units as written (percentages, kg, RPE, time) rather than converting or normalizing them.
 - If something isn't stated, use null rather than guessing.

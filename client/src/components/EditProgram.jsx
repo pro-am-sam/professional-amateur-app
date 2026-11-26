@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { normalizeVideoUrl } from "../videoUrl.js";
+import { draftFreeText } from "../blockFormat.js";
 
 // Content-only editor: exercise/block text fields are editable, but
 // weekNumber, dayOrder, and block letter stay fixed - those are exactly the
@@ -92,6 +93,11 @@ export default function EditProgram({ program, programId, comments, onSaved, onC
     for (const week of next.weeks) {
       for (const day of week.days) {
         for (const block of day.blocks) {
+          if (block.format === "freeText" && !(block.freeText || "").trim()) {
+            throw new Error(
+              `Block ${block.letter} (Week ${week.weekNumber}, ${day.dayLabel}) is set to free text but the workout box is empty - add the workout, or switch it back to Structured.`
+            );
+          }
           for (const ex of block.exercises) {
             const raw = (ex.videoUrl || "").trim();
             if (!raw) {
@@ -210,6 +216,7 @@ export default function EditProgram({ program, programId, comments, onSaved, onC
 }
 
 function EditBlockCard({ block, onChangeField, onChangeExercise }) {
+  const freeText = block.format === "freeText";
   return (
     <div className="block-card">
       <div className="block-title">
@@ -227,20 +234,56 @@ function EditBlockCard({ block, onChangeField, onChangeExercise }) {
             onChange={(e) => onChangeField("tag", e.target.value)}
             placeholder="Tag (e.g. Strength)"
           />
-          <input
-            className="edit-input"
-            value={block.blockScheme || ""}
-            onChange={(e) => onChangeField("blockScheme", e.target.value)}
-            placeholder="Block-wide scheme (optional)"
-          />
+          {!freeText && (
+            <input
+              className="edit-input"
+              value={block.blockScheme || ""}
+              onChange={(e) => onChangeField("blockScheme", e.target.value)}
+              placeholder="Block-wide scheme (optional)"
+            />
+          )}
         </div>
       </div>
+
+      <div className="format-toggle" role="group" aria-label="Block display format">
+        <button
+          type="button"
+          className={`format-option ${!freeText ? "format-option-active" : ""}`}
+          onClick={() => onChangeField("format", "structured")}
+        >
+          Structured
+        </button>
+        <button
+          type="button"
+          className={`format-option ${freeText ? "format-option-active" : ""}`}
+          onClick={() => {
+            onChangeField("format", "freeText");
+            if (!block.freeText?.trim()) onChangeField("freeText", draftFreeText(block));
+          }}
+        >
+          Free text
+        </button>
+      </div>
+
+      {freeText && (
+        <>
+          <label className="comment-label">Workout (shown to clients exactly as written)</label>
+          <textarea
+            className="comment-textarea edit-free-text"
+            value={block.freeText || ""}
+            onChange={(e) => onChangeField("freeText", e.target.value)}
+            placeholder="e.g. AMRAP 12 mins: 10 wall balls, 8 burpees, 200m run"
+          />
+          <label className="comment-label">Demo videos</label>
+        </>
+      )}
 
       <ul className="exercise-list">
         {block.exercises.map((ex, ei) => (
           <EditExerciseRow
             key={ei}
             exercise={ex}
+            compact={freeText}
             onChange={(field, value) => onChangeExercise(ei, field, value)}
           />
         ))}
@@ -257,7 +300,29 @@ function EditBlockCard({ block, onChangeField, onChangeExercise }) {
   );
 }
 
-function EditExerciseRow({ exercise, onChange }) {
+// compact = the block is free text, so the per-movement sets/reps/load/notes
+// fields don't apply - only the name and its demo link are shown.
+function EditExerciseRow({ exercise, onChange, compact }) {
+  if (compact) {
+    return (
+      <li className="exercise-row edit-exercise-row">
+        <input
+          className="edit-input edit-exercise-name"
+          value={exercise.name || ""}
+          onChange={(e) => onChange("name", e.target.value)}
+          placeholder="Movement name"
+        />
+        <input
+          className="edit-input"
+          type="url"
+          value={exercise.videoUrl || ""}
+          onChange={(e) => onChange("videoUrl", e.target.value)}
+          placeholder="Demo video link (optional, e.g. a YouTube URL)"
+        />
+      </li>
+    );
+  }
+
   return (
     <li className="exercise-row edit-exercise-row">
       <input

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import AssignControl from "./AssignControl.jsx";
 import { normalizeVideoUrl } from "../videoUrl.js";
+import { demoLinks, freeTextNotes, isFreeText } from "../blockFormat.js";
 
 export default function ProgramView({
   program,
@@ -155,6 +156,10 @@ export default function ProgramView({
 }
 
 function BlockCard({ block, blockKey, programId, comments, onCommentsChange, oneRMs }) {
+  const freeText = isFreeText(block);
+  const links = freeText ? demoLinks(block) : [];
+  const notes = freeText ? freeTextNotes(block) : block.blockNotes;
+
   return (
     <div className="block-card">
       <div className="block-title">
@@ -162,17 +167,32 @@ function BlockCard({ block, blockKey, programId, comments, onCommentsChange, one
         <div>
           {block.blockName && <div className="block-name">{block.blockName}</div>}
           {block.tag && <span className="block-tag">{block.tag}</span>}
-          {block.blockScheme && <div className="block-scheme">{block.blockScheme}</div>}
+          {!freeText && block.blockScheme && <div className="block-scheme">{block.blockScheme}</div>}
         </div>
       </div>
 
-      <ul className="exercise-list">
-        {block.exercises.map((ex, ei) => (
-          <ExerciseRow key={ei} exercise={ex} oneRMs={oneRMs} />
-        ))}
-      </ul>
+      {freeText ? (
+        <>
+          <div className="free-text">{block.freeText}</div>
+          {links.length > 0 && (
+            <div className="free-text-links">
+              {links.map((link, i) => (
+                <a key={i} className="demo-link" href={link.href} target="_blank" rel="noopener noreferrer">
+                  ▶ {link.name}
+                </a>
+              ))}
+            </div>
+          )}
+        </>
+      ) : (
+        <ul className="exercise-list">
+          {block.exercises.map((ex, ei) => (
+            <ExerciseRow key={ei} exercise={ex} oneRMs={oneRMs} />
+          ))}
+        </ul>
+      )}
 
-      {block.blockNotes && <NoteToggle notes={block.blockNotes} />}
+      {notes && <NoteToggle notes={notes} />}
 
       <CommentBox
         programId={programId}
